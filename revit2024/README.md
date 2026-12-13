@@ -1,5 +1,7 @@
 # BIM-AI Studio · Revit 2024
 
+**[下载 Revit 2024 参考安装包 v2.3.1](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v2.3.1/BIM-AI-Studio-Revit2024-v2.3.1.zip)** · [安装说明与 SHA-256](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/tag/revit2024-v2.3.1)
+
 插件在 Revit 中显示为 **BIM 批量建模 2024**。外部 Agent 可以通过本机命名管道或 MCP stdio 调用工具。侧栏保留自然语言对话、批量任务确认、附件和族库管理功能。
 
 [开放桥接协议 1.0](AGENT-BRIDGE.md) · [MCP 适配器](Revit2024.Mcp.cjs) · [命名管道实现](AgentPipe.cs) · [PowerShell 调用示例](Invoke-Agent.ps1)

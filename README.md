@@ -1,5 +1,7 @@
 # BIM-AI Studio
 
+**[下载 Revit 2024 参考安装包 v2.3.1](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v2.3.1/BIM-AI-Studio-Revit2024-v2.3.1.zip)** · [安装说明与 SHA-256](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/tag/revit2024-v2.3.1)
+
 **让外部 Agent 读图、查族、规划建模，让 Revit 里的轻量 Agent 负责执行和核验。**
 
 复杂建模往往需要同时看平面图、剖面图、族库和当前模型。把这些信息反复塞进插件里的对话循环，容易漏掉约束，也会增加等待时间。BIM-AI Studio 把任务拆开，让 Codex、Claude Code、Google Antigravity 等外部 Agent 通过本地桥接读取项目、调用族库、提交批次并检查结果。具体接入取决于客户端对 MCP stdio 或本地命令的支持。
@@ -14,7 +16,7 @@
 | 2027 工具契约、执行引擎、Bridge 与 MCP Server | [toolset](toolset/)、[src](src/) | Windows x64、.NET 10 |
 | 2027 侧栏、模型接入和内嵌对话 | [BIM-AI-Studio-App](https://github.com/zsl95903-ui/BIM-AI-Studio-App) | 独立仓库 |
 
-两个版本使用各自的加载项和桥接协议。历史 Release 面向 2027，2024 请从上方源码入口构建。
+两个版本使用各自的加载项和桥接协议。2024 可直接下载安装包，也可从源码构建。
 
 ## 以跨层窗为例
 
