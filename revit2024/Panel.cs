@@ -342,7 +342,7 @@ internal sealed class Workbench : UserControl, IDisposable
     {
         var page = Page();
         var api = Card(page, "OpenAI 兼容 API");
-        api.Children.Add(Copy("地址（例如 https://api.deepseek.com/v1）"));
+        api.Children.Add(Copy("服务地址（填写你自己的 OpenAI 兼容 API 地址）"));
         api.Children.Add(endpoint);
         api.Children.Add(Copy("模型名"));
         api.Children.Add(model);

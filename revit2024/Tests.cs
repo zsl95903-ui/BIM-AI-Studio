@@ -35,39 +35,6 @@ internal static class Checks
     internal static void Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
-        if (args.Length==2 && args[0]=="dialogue-fixture")
-        {
-            var json=new JavaScriptSerializer();
-            var fixture=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(args[1]));
-            try
-            {
-                using var bridge=new AgentPipe(()=>null,context:()=>Task.FromResult<object>(new{document=new{documentToken="snapshot"},selection=new[]{new{id=fixture["windowId"]}}}),referenceRead:(c,t)=>{
-                    var field=c.Tool==WallOpenings.Related?"wallId":"windowId";
-                    if(WindowCut.Id(c,field)!=Convert.ToInt64(fixture[field]) || !fixture.ContainsKey(c.Tool)) throw new ArgumentException("该快照没有此数据");
-                    return Task.FromResult(fixture[c.Tool]);
-                });
-                bridge.Start();
-                string testPid=Process.GetCurrentProcess().Id.ToString();
-                string previous=null;
-                foreach(string question in new[]{(string)fixture["question"],(string)fixture["followup"]})
-                {
-                    var dialogueJob=Guid.NewGuid().ToString("N");
-                    var start=Request(testPid,json.Serialize(new{protocol="1.0",action="agent_ask",requestId=dialogueJob,jobId=previous,documentToken="snapshot",query=question}));
-                    if(!start.Contains("running")) throw new Exception(start);
-                    string status;
-                    do
-                    {
-                        Thread.Sleep(400);
-                        status=Request(testPid,json.Serialize(new{protocol="1.0",action="agent_poll",documentToken="snapshot",jobId=dialogueJob}));
-                    }while(status.Contains("\"state\":\"running\""));
-                    Console.WriteLine(status);
-                    if(!status.Contains("completed"))throw new Exception("未完成");
-                    previous=dialogueJob;
-                }
-            }catch(Exception ex){Console.WriteLine(ex.Message);Environment.ExitCode=1;}
-            return;
-        }
-        if (args.Length==1 && args[0]=="agent-smoke") { try {AgentSmoke().GetAwaiter().GetResult();} catch(Exception e){Console.WriteLine(e.GetType().Name+" "+e.Message);Environment.ExitCode=1;} return; }
         if (args.Length == 3 && args[0] == "render-ui")
         {
             AppDomain.CurrentDomain.AssemblyResolve += (_, e) =>
@@ -252,43 +219,11 @@ internal static class Checks
             !DoorIntent.TryParse("不要把这扇门移到屋面", out _), "questions and negative commands stay outside the move route");
     }
 
-    private static async Task AgentSmoke()
-    {
-        var settings=ModelSettings.Load();
-        var json=new JavaScriptSerializer();
-        var testWindow=new AgentSession(json.Serialize(WindowCut.Contracts.ToArray()));
-        bool checkedWindow=false;
-        var testClient=new ModelClient();
-        var draft=await testWindow.Run(()=>testClient.Send(settings,"选中的窗没切透旁边的墙，帮我检查并补开洞",false,CancellationToken.None,referenceContext:"虚拟测试，selectionIds=[112]",session:testWindow),
-            c=>{if(!WindowCut.Local(c.Tool)) throw new ArgumentException("只能检查窗和补切邻墙");WindowCut.Inspect(c);
-            if(WindowCut.Id(c,"windowId")!=112) throw new ArgumentException("请使用选择集");
-            if(c.Tool==WindowCut.Preview)return false;
-            if(!checkedWindow || WindowCut.Id(c,"wallId")!=214) throw new ArgumentException("先检查可处理墙");return true;},
-            c=>{checkedWindow=true;return Task.FromResult(json.Serialize(new {windowId=112,hostId=213,hostBlockedPercent=0,walls=new[]{new{wallId=214,eligible=true,blockedPercent=100}}}));},Console.WriteLine,CancellationToken.None);
-        Check(draft.Reference?.Tool==WindowCut.Cut && testWindow.Waiting,"live window inspection reaches adjacent wall approval");
-        var file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"beam-contracts.json");
-        var tools=File.Exists(file)?File.ReadAllText(file):json.Serialize(BeamLayout.Contracts.ToArray());
-        var session=new AgentSession(tools);
-        var client=new ModelClient();
-        var ct=CancellationToken.None;
-        var fingerprint="F7845895384ACCC269B744F83F92C6CD82AC26A330D45DB829ADFAE01751F65E";
-        var seen=false;
-        var result=await session.Run(()=>client.Send(settings,"在屋面层布置梁，原位照搬4层的所有梁、尺寸规格及布置",false,ct,
-            referenceContext:"虚拟测试楼层 2F id 102，4F id 104，屋面 id 108，屋顶 id 109。先 preview_beam_layout，再使用回执签名调用 replicate_beam_layout。",session:session),
-            c=>{if(!BeamLayout.IsLocal(c.Tool))throw new ArgumentException("仅测试跨层梁工具"); BeamLayout.Inspect(c);
-                if(Convert.ToInt64(c.Arguments["sourceLevelId"])!=104||Convert.ToInt64(c.Arguments["targetLevelId"])!=108)throw new ArgumentException("楼层错误");
-                if(c.Tool=="preview_beam_layout")return false;
-                if(!seen || fingerprint!=(string)c.Arguments["fingerprint"])throw new ArgumentException("签名不符");
-                return true;},
-            c=>{seen=true;return Task.FromResult(json.Serialize(new {source="4F",target="屋面",count=12,fingerprint}));},Console.WriteLine,ct);
-        Console.WriteLine(result.Action+" "+result.Text);
-        Check(result.Reference?.Tool=="replicate_beam_layout" && session.Waiting,"live model reached approval with matching levels and fingerprint");
-    }
-
     private static async Task TestModel()
     {
-        var settings = ModelSettings.Create("https://example.invalid/v1", "test-model", "sample-secret", null, false);
-        Check(settings.Key() == "sample-secret" && settings.ProtectedKey != "sample-secret", "Windows DPAPI protects the key");
+        var mockKey = Guid.NewGuid().ToString("N");
+        var settings = ModelSettings.Create("https://example.invalid/v1", "test-model", mockKey, null, false);
+        Check(settings.Key() == mockKey && settings.ProtectedKey != mockKey, "Windows DPAPI protects the key");
         Check(settings.Endpoint.EndsWith("/v1/chat/completions", StringComparison.Ordinal), "OpenAI endpoint normalization");
         Reject(() => ModelSettings.ParseEndpoint("http://example.invalid/v1"), "non-local HTTP rejected");
         Reject(() => ModelSettings.Create("https://other.invalid/v1", "test-model", "", settings, false),
@@ -299,8 +234,8 @@ internal static class Checks
         handler.Content = "{\"Action\":\"search\",\"Query\":\"防火门\"}";
         var result = await service.Send(settings, "帮我搜索防火门", false, CancellationToken.None);
         Check(result.Action == "search" && result.Query == "防火门" && handler.Calls == 1, "one API turn returns local search intent");
-        Check(handler.Authority == "sample-secret" && handler.Body.Contains("帮我搜索防火门") &&
-            !handler.Body.Contains("sample-secret"), "prompt and credential use separate HTTP fields");
+        Check(handler.Authority == mockKey && handler.Body.Contains("帮我搜索防火门") &&
+            !handler.Body.Contains(mockKey), "prompt and credential use separate HTTP fields");
         handler.Content = "{\"Action\":\"stage\",\"Batch\":{\"BatchId\":\"mock\",\"Rows\":[{\"Key\":\"A\",\"Level\":\"1\",\"Family\":\"桌子\",\"X\":1,\"Y\":2}]}}";
         result = await service.Send(settings, "prepare", false, CancellationToken.None);
         Check(result.Batch.Rows.Single().Y == 2 && result.Action == "stage", "model output becomes a validated draft");
@@ -318,7 +253,7 @@ internal static class Checks
         Check((await service.Send(settings, "prepare", false, CancellationToken.None)).Action == "reply",
             "model cannot invoke arbitrary commands");
         await service.Send(settings, "with drawing", false, CancellationToken.None, new[] { "previous", "answer" }, new[] { "drawing.pdf\nDrawing summary" });
-        Check(handler.Body.Contains("Drawing summary") && handler.Body.Contains("previous") && !handler.Body.Contains("sample-secret"),
+        Check(handler.Body.Contains("Drawing summary") && handler.Body.Contains("previous") && !handler.Body.Contains(mockKey),
             "drawing summaries and bounded prior messages are sent as text");
         handler.Content = "OK";
         Check((await service.Send(settings, "OK", true, CancellationToken.None)).Text.StartsWith("连接可用"),

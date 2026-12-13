@@ -2,6 +2,10 @@
 
 插件在 Revit 中显示为 **BIM 批量建模 2024**。外部 Agent 可以通过本机命名管道或 MCP stdio 调用工具。侧栏保留自然语言对话、批量任务确认、附件和族库管理功能。
 
+[开放桥接协议 1.0](AGENT-BRIDGE.md) · [MCP 适配器](Revit2024.Mcp.cjs) · [命名管道实现](AgentPipe.cs) · [PowerShell 调用示例](Invoke-Agent.ps1)
+
+源码不含预设的模型服务地址或密钥。直接通过桥接接口读取模型、检索族库和提交批量预检，无需填写模型 API。
+
 ## 从源码运行
 
 准备 Windows x64、Revit 2024、.NET Framework 4.8 Developer Pack、支持 C# 10 的 .NET SDK、PowerShell 7 和 Node.js 18+。首次构建需要还原 NuGet 包。请在本目录执行。

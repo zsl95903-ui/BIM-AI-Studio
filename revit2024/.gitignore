@@ -5,3 +5,13 @@ artifacts/
 *.pdf
 *.sqlite*
 *.addin
+model-api.json
+.env
+.env.*
+*.log
+*.pfx
+*.key
+*.pem
+*.db
+*.sqlite*
+*.jsonl
