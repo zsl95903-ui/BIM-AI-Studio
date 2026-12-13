@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a separate Revit 2024 source build, local MCP adapter, family lookup, drawing summaries, approval workflow and regression tests.
+- Added read-only window and column/foundation checks. Existing Revit 2027 build paths remain unchanged.
+
 - Added an application-to-toolset compatibility layer using `IAIToolRegistry`,
   `AIToolInvocationHandler` and `RevitToolHost`.
 - Unified the maintained Revit 2027 UI in `BIM-AI-Studio-App/host/hybrid-ui`.

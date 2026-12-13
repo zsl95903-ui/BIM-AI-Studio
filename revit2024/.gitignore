@@ -1,0 +1,7 @@
+artifacts/
+*.rvt
+*.rfa
+*.dwg
+*.pdf
+*.sqlite*
+*.addin

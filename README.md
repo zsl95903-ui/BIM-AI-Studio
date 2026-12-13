@@ -1,16 +1,38 @@
 # BIM-AI Studio
 
-面向 Autodesk Revit 2027 的本地优先 BIM 自动化工具层：类型化工具契约、
-Revit 主线程调度、事务与回滚、命名管道桥接、MCP 转发和 Agent 调用脚本。
+**让外部 Agent 读图、查族、规划建模，让 Revit 里的轻量 Agent 负责执行和核验。**
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Revit](https://img.shields.io/badge/Revit-2027-186BFF)](docs/compatibility.md)
-[![.NET](https://img.shields.io/badge/.NET-10-512BD4)](docs/compatibility.md)
+复杂建模往往需要同时看平面图、剖面图、族库和当前模型。把这些信息反复塞进插件里的对话循环，容易漏掉约束，也会增加等待时间。BIM-AI Studio 把任务拆开，让 Codex、Claude Code、Google Antigravity 等外部 Agent 通过本地桥接读取项目、调用族库、提交批次并检查结果。具体接入取决于客户端对 MCP stdio 或本地命令的支持。
 
-> Not affiliated with or endorsed by Autodesk. Autodesk 和 Revit 为其各自
-> 所有者的商标。
+[Revit 2024 快速开始](revit2024/) · [外部 Agent 接口](revit2024/AGENT-BRIDGE.md) · [2027 工具集](toolset/) · [2027 应用层](https://github.com/zsl95903-ui/BIM-AI-Studio-App)
 
-## 项目状态
+## 先选版本
+
+| 使用场景 | 入口 | 运行环境 |
+|---|---|---|
+| 2024 批量建模、图纸摘要、本地族库、外部 Agent 协作 | [revit2024](revit2024/) | Windows x64、.NET Framework 4.8、Node.js |
+| 2027 工具契约、执行引擎、Bridge 与 MCP Server | [toolset](toolset/)、[src](src/) | Windows x64、.NET 10 |
+| 2027 侧栏、模型接入和内嵌对话 | [BIM-AI-Studio-App](https://github.com/zsl95903-ui/BIM-AI-Studio-App) | 独立仓库 |
+
+两个版本使用各自的加载项和桥接协议。历史 Release 面向 2027，2024 请从上方源码入口构建。
+
+## 以跨层窗为例
+
+1. 外部 Agent 从图纸提取窗型和目标标高，再读取当前项目的窗与宿主墙。
+2. 2024 桥接工具 `revit2024_window_audit` 按同线墙段检查遮挡。无法判断的墙段会标记为待核实。
+3. 外部 Agent 汇总需要处理的墙段、尺寸和依据。用户在 Revit 中确认写入后，重新查询墙段验证结果。
+
+本地查询和批量预检无需给插件配置大模型密钥。外部客户端仍可能把上下文发给自己的模型服务。请先核对图纸授权和数据范围。地勘、结构计算、规范审查仍需专业复核。
+
+> 项目自有代码采用 [Apache-2.0](LICENSE)。本项目与 Autodesk 无隶属关系，未获其背书。
+
+---
+
+## Revit 2027 技术文档
+
+以下构建、测试和兼容性说明适用于 2027。2024 用户请使用[独立构建说明](revit2024/)。
+
+### 2027 项目状态
 
 - 主要目标平台为 Autodesk Revit 2027、Windows x64 和 .NET 10。
 - 本项目由个人开发者维护，代码、兼容性和文档会持续改进。

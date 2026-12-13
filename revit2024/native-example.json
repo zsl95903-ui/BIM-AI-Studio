@@ -1,0 +1,47 @@
+{
+  "planId": "参考-基准-01",
+  "steps": [
+    {
+      "key": "L1",
+      "op": "create_level",
+      "name": "测试底层",
+      "elevationM": 0
+    },
+    {
+      "key": "L2",
+      "op": "create_level",
+      "name": "测试上层",
+      "elevationM": 3.6
+    },
+    {
+      "key": "A",
+      "op": "create_grid",
+      "name": "测试-A",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          8000
+        ]
+      ]
+    },
+    {
+      "key": "B",
+      "op": "create_grid",
+      "name": "测试-B",
+      "points": [
+        [
+          5000,
+          0
+        ],
+        [
+          5000,
+          8000
+        ]
+      ]
+    }
+  ]
+}
