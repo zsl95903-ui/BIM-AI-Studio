@@ -8,6 +8,10 @@
 
 源码不含预设的模型服务地址或密钥。直接通过桥接接口读取模型、检索族库和提交批量预检，无需填写模型 API。
 
+## 中文族库
+
+[官方下载入口与配置方法](CHINESE-LIBRARY.md) · [检测本地 RFA 目录](Connect-ChineseLibrary.ps1)。族库按需安装，已有族库可以直接接入。
+
 ## 从源码运行
 
 准备 Windows x64、Revit 2024、.NET Framework 4.8 Developer Pack、支持 C# 10 的 .NET SDK、PowerShell 7 和 Node.js 18+。首次构建需要还原 NuGet 包。请在本目录执行。
