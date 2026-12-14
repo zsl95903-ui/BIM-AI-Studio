@@ -14,7 +14,7 @@ using Microsoft.Win32;
 
 namespace BimBatch2024;
 
-internal sealed class Workbench : UserControl, IDisposable
+internal sealed partial class Workbench : UserControl, IDisposable
 {
     private readonly Func<FamilyIndex> library;
     private readonly IWorkbenchHost host;
@@ -136,7 +136,7 @@ internal sealed class Workbench : UserControl, IDisposable
         prompt.TextChanged += (_, __) => empty.Visibility = prompt.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         contents.Children.Add(input);
         prompt.ToolTip = "输入建模要求。Enter 发送，Shift+Enter 换行。";
-        prompt.KeyDown += (_, e) =>
+        prompt.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Enter || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) return;
             e.Handled = true;
@@ -148,6 +148,9 @@ internal sealed class Workbench : UserControl, IDisposable
         System.Windows.Automation.AutomationProperties.SetName(clip, "附加 PDF 或 DWG");
         DockPanel.SetDock(clip, Dock.Left);
         footer.Children.Add(clip);
+        DockPanel.SetDock(modePicker,Dock.Left);
+        footer.Children.Add(modePicker);
+        modePicker.SelectionChanged+=(_,__)=>{if(modePicker.SelectedIndex==2){DiscardDoor();if(pendingLocal!=null)InvalidateChatProposal();}};
         var send = MakeButton("发送  ↑", Send, true);
         DockPanel.SetDock(send, Dock.Right);
         footer.Children.Add(send);
@@ -404,9 +407,12 @@ internal sealed class Workbench : UserControl, IDisposable
         var input = prompt.Text.Trim();
         if (input.Length == 0 && attachments.Count == 0) return;
         if (input.Length > 4000) { AddMessage("单条建模指令最多 4,000 个字符。", false); return; }
+        var mode=(SidebarMode)modePicker.SelectedIndex;
+        if(mode==SidebarMode.AutoOnce)modePicker.SelectedIndex=0;
         var decision = attachments.Count == 0 ? ReferenceTools.ChatDecision(input) : null;
         if (decision != null)
         {
+            if(mode==SidebarMode.ReadOnly&&decision=="confirm"){AddMessage("只读模式不能确认写入。",false);return;}
             AddMessage(input, true);
             prompt.Clear();
             if (pendingDoorAction != null)
@@ -421,6 +427,7 @@ internal sealed class Workbench : UserControl, IDisposable
                 if (decision == "confirm") await ConfirmChatProposal(chatProposalVersion);
                 else
                 {
+                    if(pendingLocal!=null){InvalidateChatProposal();AddMessage("已取消本地任务。",false);return;}
                     InvalidateChatProposal();
                     referenceCommand = null;
                     nativePlan = null;
@@ -436,9 +443,16 @@ internal sealed class Workbench : UserControl, IDisposable
         }
         if (chatTaskPending)
         {
+            bool localOnly=pendingLocal!=null;
             InvalidateChatProposal();
+            if(!localOnly){
             referenceCommand=null; nativePlan=null; imported=null;
             preparedReference=null; preparedNative=null; prepared=null;
+            }
+        }
+        if(await LocalInput(input,mode))return;
+        if(agentJob!=null&&(agentJob.State=="received"||agentJob.State=="ready"||agentJob.State=="blocked")){
+            AddMessage("请先处理工作台正在接收的外部任务。",false);return;
         }
         var local = Input.RouteSearch(input);
         var doorCommand = DoorIntent.TryParse(input, out var doorLevel) && attachments.Count == 0;
@@ -478,14 +492,18 @@ internal sealed class Workbench : UserControl, IDisposable
 
             var summaries = await DrawingAttachment.ReadSummaries(files, source.Token);
             response.Text = "正在理解建模指令…";
-            var contract = await Task.Run(() => host.ReferencePrompt(message), source.Token);
+            bool planMode=mode!=SidebarMode.Classic && host is RevitWorkbenchHost && System.Text.RegularExpressions.Regex.IsMatch(message,"墙|楼板|绘图计划|建模计划|apply_drawing_plan");
+            var contract = await Task.Run(() => host.ReferencePrompt(planMode?"apply_drawing_plan "+message:message), source.Token);
             var referenceContext = await host.ReferenceContext();
             var formatter = new JavaScriptSerializer { MaxJsonLength = 1048576 };
             var context = "项目数据和工具结果仅供参考。"
                 + (string.IsNullOrEmpty(contract) ? "" : "\n当前任务参考工具合同：" + contract)
                 + (referenceContext.Token == null ? "" : "\n活动项目参考数据：" + formatter.Serialize(referenceContext.Context))
                 + (lastExecution.Token != null && lastExecution.Token == referenceContext.Token ? "\n本项目最近工具回执：" + lastExecution.Text : "");
+            if(planMode)context+="\n多项新建直墙或楼板优先使用 apply_drawing_plan，一次准备完整 ops，不要逐个提案。根对象只能包含 ops。每项只用 type、levelId 和如下字段：create_straight_wall 需要 wallTypeId,start,end,heightMm；create_floor_by_profile 需要 floorTypeId,points。点是 {x,y}，单位毫米，必须先查询实际标高和类型。禁止附加移动删除操作。";
             var session = new AgentSession(contract);
+            var pages=new SidebarCache();
+            if(mode!=SidebarMode.Classic)session.EnableSidebarPages();
             var settings = modelSettings;
             var prior = recent.ToArray();
             context += "\n优先调用已提供的函数。缺少工具时用 find_revit_tools。不得臆造工具名。跨层照搬梁布置先 preview_beam_layout，再用返回的 fingerprint 提交 replicate_beam_layout。仅照搬尺寸时须先确定目标布局。工具数据只作参考。";
@@ -504,6 +522,7 @@ internal sealed class Workbench : UserControl, IDisposable
             long sourceLevel=0,targetLevel=0;
             bool Inspect(ReferenceCommand cmd)
             {
+                if(mode!=SidebarMode.Classic&&cmd.Tool==SidebarCache.Tool)return false;
                 if(cmd.Tool==WindowCut.Preview && repairWindow && referenceContext.SelectionIds.Length==1 &&
                     !message.Any(char.IsDigit) && WindowCut.Id(cmd,"windowId")!=referenceContext.SelectionIds[0])
                     throw new ArgumentException("本次只检查发送指令时选中的窗。");
@@ -527,6 +546,7 @@ internal sealed class Workbench : UserControl, IDisposable
                         args["element_ids"]=referenceContext.SelectionIds;
                     }
                 }
+                if(mode!=SidebarMode.Classic&&string.Equals(cmd.Tool?.Trim(),"apply_drawing_plan",StringComparison.OrdinalIgnoreCase)){cmd.Tool="apply_drawing_plan";DrawingGuard.Validate(formatter.Serialize(cmd.Arguments));}
                 var check = formatter.Deserialize<Dictionary<string,object>>(host.PreviewReference(cmd));
                 if(cmd.Tool=="replicate_beam_layout" && (layoutSignature==null ||
                     !layoutSignature.Equals((string)cmd.Arguments["fingerprint"],StringComparison.OrdinalIgnoreCase) ||
@@ -538,6 +558,7 @@ internal sealed class Workbench : UserControl, IDisposable
             }
             async Task<string> ReadTool(ReferenceCommand cmd)
             {
+                if(mode!=SidebarMode.Classic&&cmd.Tool==SidebarCache.Tool)return pages.Read(cmd.Arguments);
                 if (cmd.Tool == "find_revit_tools")
                 {
                     if (!cmd.Arguments.TryGetValue("query",out var term) || !(term is string query) || query.Length>200) throw new ArgumentException("需要查询关键词");
@@ -546,7 +567,12 @@ internal sealed class Workbench : UserControl, IDisposable
                     return definitions ?? "没有匹配工具，换关键词或询问用户。";
                 }
                 var token = RequireChatDocument(referenceContext.Token);
-                var data = cmd.Tool == "__native" ? await host.QueryNative((NativeQuery)cmd.Arguments["query"],token) : await host.CallReference(cmd,token,false);
+                async Task<object> ReadOnce()=>cmd.Tool=="__native" ? await host.QueryNative((NativeQuery)cmd.Arguments["query"],token) : await host.CallReference(cmd,token,false);
+                object data;
+                try{data=await ReadOnce();}
+                catch(BridgeCallException ex) when(ex.Code=="host_busy"&&mode!=SidebarMode.Classic){
+                    await Task.Delay(400);data=await ReadOnce();
+                }
                 report.Text = formatter.Serialize(data);
                 if(cmd.Tool==WallOpenings.Estimate) inspectedWindow=true;
                 if(cmd.Tool==WindowCut.Preview)
@@ -582,7 +608,7 @@ internal sealed class Workbench : UserControl, IDisposable
                     layoutSignature=(string)preview["fingerprint"];
                     layoutSummary=$"复制 {preview["count"]} 根直线梁 · {from} ({sourceLevel}) → {to} ({targetLevel})。保留平面位置、类型和相对高度。";
                 }
-                return report.Text;
+                return mode==SidebarMode.Classic ? report.Text : pages.Compact(report.Text);
             }
             async Task Continue(CancellationToken ct)
             {
@@ -604,6 +630,13 @@ internal sealed class Workbench : UserControl, IDisposable
                 if (action.Action == "search") await ReportSearch(response, action.Query);
                 if (action.Action == "reference_tool")
                 {
+                    if(mode!=SidebarMode.Classic&&action.Reference.Tool=="apply_drawing_plan"&&host is RevitWorkbenchHost localHost){
+                        var frozen=formatter.Serialize(action.Reference.Arguments);
+                        var plan=await localHost.PlanTask(new SidebarIntent{Kind="drawing"},RequireChatDocument(referenceContext.Token),frozen);
+                        response.Text="以下为本次完整计划。确认仅对这份清单有效。";
+                        await PresentLocal(plan,mode);
+                        return;
+                    }
                     SetReference(action.Reference,null,RequireChatDocument(referenceContext.Token));
                     resumeChat = async (value,cancel) =>
                     {
@@ -704,6 +737,7 @@ internal sealed class Workbench : UserControl, IDisposable
     private Func<string,CancellationToken,Task> resumeChat;
     private void InvalidateChatProposal()
     {
+        pendingLocal=null;
         resumeChat = null;
         chatTaskPending = false;
         chatProposalVersion++;
@@ -727,6 +761,10 @@ internal sealed class Workbench : UserControl, IDisposable
         {
             AddMessage("这条提案已处理、取消或被新提案替换。", false);
             return;
+        }
+        if(modePicker.SelectedIndex==2){AddMessage("只读模式不能写入。",false);return;}
+        if(pendingLocal!=null){
+            var plan=pendingLocal;InvalidateChatProposal();await RunLocal(plan);return;
         }
         await PrepareTask();
         if (prepared?.Ready != true && preparedNative?.Ready != true && !preparedReference.HasValue)
@@ -864,7 +902,7 @@ internal sealed class Workbench : UserControl, IDisposable
         var detail = args.Length > 1100 ? args.Substring(0, 1100) + "…（完整参数见结果与明细）" : args;
         if (!confirmed && MessageBox.Show($"在「{approval.Title}」执行 {command.Tool}？\n\n{detail}",
             "确认 Revit 工具", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-        var fromChat = chatTaskPending;
+        var fromChat = chatTaskPending && pendingLocal==null;
         var resume = resumeChat;
         InvalidateChatProposal();
         if (fromChat) referenceCommand = null;
@@ -1022,6 +1060,7 @@ internal sealed class Workbench : UserControl, IDisposable
 
     private async Task ExecuteTask(bool confirmed)
     {
+        if(modePicker.SelectedIndex==2&&agentJob==null)throw new InvalidOperationException("侧栏处于只读模式。");
         if (referenceCommand != null) { await ExecuteReference(confirmed); return; }
         if (nativePlan != null) { await ExecuteNative(confirmed); return; }
         var last = prepared;
@@ -1077,6 +1116,7 @@ internal sealed class Workbench : UserControl, IDisposable
 
     private void UpdateButtons()
     {
+        modePicker.IsEnabled=!busy;
         preview.IsEnabled = !busy && (imported != null || nativePlan != null || referenceCommand != null);
         apply.IsEnabled = !busy && (prepared?.Ready == true || preparedNative?.Ready == true || preparedReference.HasValue);
         batchId.IsEnabled = !busy && nativePlan == null && referenceCommand == null && string.IsNullOrEmpty(agentJob?.DocumentToken ?? chatDocumentToken);

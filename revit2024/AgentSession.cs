@@ -42,6 +42,9 @@ internal sealed class AgentSession
         Add(contracts);
         tools["find_revit_tools"] = new { type="function", function=new { name="find_revit_tools",description="按任务关键词或工具名查询可用工具及参数，未找到时调整关键词。",parameters=new { type="object", properties=new { query=new {type="string"} }, required=new[]{"query"} } } };
     }
+    internal void EnableSidebarPages(){
+        tools[SidebarCache.Tool]=new {type="function",function=new {name=SidebarCache.Tool,description="分页读取本轮查询快照，仅用于分析，不能代替实时写入检查。",parameters=new {type="object",properties=new {cacheId=new {type="string"},offset=new {type="integer",minimum=0}},required=new[]{"cacheId","offset"}}}};
+    }
     internal void Add(string contracts)
     {
         if(string.IsNullOrEmpty(contracts)) return;

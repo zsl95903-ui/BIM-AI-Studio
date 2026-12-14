@@ -1,12 +1,18 @@
 # BIM-AI Studio
 
-**[下载 Revit 2024 参考安装包 v2.3.1](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v2.3.1/BIM-AI-Studio-Revit2024-v2.3.1.zip)** · [安装说明与 SHA-256](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/tag/revit2024-v2.3.1)
+**[Revit 2024 插件 v3.0.0](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/BIM-AI-Studio-Revit2024-v3.0.0.zip)** · [MCP 1.1 客户端](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/Revit2024-MCP-client-1.1.zip) · [接入指南](revit2024/MCP-1.1.md) · [教学综合楼 RVT](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/TeachingBuilding-Revit2024.rvt)
 
 **让外部 Agent 读图、查族、规划建模，让 Revit 里的轻量 Agent 负责执行和核验。**
 
 复杂建模往往需要同时看平面图、剖面图、族库和当前模型。把这些信息反复塞进插件里的对话循环，容易漏掉约束，也会增加等待时间。BIM-AI Studio 把任务拆开，让 Codex、Claude Code、Google Antigravity 等外部 Agent 通过本地桥接读取项目、调用族库、提交批次并检查结果。具体接入取决于客户端对 MCP stdio 或本地命令的支持。
 
 [Revit 2024 快速开始](revit2024/) · [外部 Agent 接口](revit2024/AGENT-BRIDGE.md) · [2027 工具集](toolset/) · [2027 应用层](https://github.com/zsl95903-ui/BIM-AI-Studio-App)
+
+## 建筑效果参考 · 教学综合楼
+
+[![教学综合楼的 Revit 三维视图，展示外廊、立面装饰框和斜翼入口](examples/teaching-building/overview.png)](examples/teaching-building/)
+
+用 Revit 2024 打开[可编辑示例](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/TeachingBuilding-Revit2024.rvt)，查看外廊、跨层凸窗、楼梯和坡道。可按[示例说明](examples/teaching-building/)测试只读工具。模型用于教学和效果参考，不作为施工依据。
 
 ## 先选版本
 

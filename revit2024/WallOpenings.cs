@@ -108,7 +108,7 @@ internal static class WallOpenings
         double? center=line==null?null:point!=null?Mm(X(point)):pts.Length==0?null:Mm((pts.Min(X)+pts.Max(X))/2);
         size=(host?.Id.Value,center,width,bottom,bottom+height);
         return new {windowId=id,wallId=host?.Id.Value,typeId=f.GetTypeId().Value,roughWidth,roughHeight,familyWidth,familyHeight,
-            projectedWidthMm=geoWidth,projectedHeightMm=geoHeight,widthMm=width,heightMm=height,bottomMm=bottom,topMm=bottom+height,centerMm=center,
+            projectedBottomMm=pts.Length==0?(double?)null:Mm(pts.Min(p=>p.Z)),projectedTopMm=pts.Length==0?(double?)null:Mm(pts.Max(p=>p.Z)),projectedWidthMm=geoWidth,projectedHeightMm=geoHeight,widthMm=width,heightMm=height,bottomMm=bottom,topMm=bottom+height,centerMm=center,
             basis=roughWidth!=null&&roughHeight!=null?"粗略洞口参数":"族尺寸或实体投影，仅供估算，必须确认",
             note="毫米。定位点未必是洞中心。转角或不对称窗须核对左右偏移。非实测剪切。"};
     }

@@ -53,7 +53,7 @@ internal static class BeamLayout
             throw new ArgumentException("请按预览返回的签名和标高提交");
         return cmd.Tool==Copy?"{\"approvalRequired\":true}":"{\"approvalRequired\":false}";
     }
-    internal static object Run(Document doc,ReferenceCommand cmd,bool approved)
+    internal static object Run(Document doc,ReferenceCommand cmd,bool approved,bool preserveAxes=false)
     {
         Inspect(cmd);
         Level LevelOf(string key)=>doc.GetElement(new ElementId(Id(cmd.Arguments,key))) as Level ?? throw new ArgumentException("标高不存在");
@@ -110,6 +110,11 @@ internal static class BeamLayout
                     current=b.Id.Value;
                     var copy=doc.Create.NewFamilyInstance(lines[i],b.Symbol,dst,StructuralType.Beam)
                         ?? throw new InvalidOperationException("目标标高创建失败");
+                    if(preserveAxes){
+                        // Sidebar layout replication preserves explicit endpoints on new instances only.
+                        StructuralFramingUtils.DisallowJoinAtEnd(copy,0);
+                        StructuralFramingUtils.DisallowJoinAtEnd(copy,1);
+                    }
                     created.Add(copy.Id);
                 }
                 doc.Regenerate();

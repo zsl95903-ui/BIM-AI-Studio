@@ -1,0 +1,1 @@
+Revit 2024 fork of BIM-AI-Studio/revit2024/reference2027 at 5e6305881ad8390f4df489eba7eed33a7946b690. Maintain against Revit 2024 and net48. Port upstream changes individually and regression test the external bridge.

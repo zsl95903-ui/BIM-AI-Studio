@@ -32,6 +32,12 @@ public sealed class ReferenceRuntime
         return JsonSerializer.Serialize(new { tool.Name, tool.Description, tool.Category, approvalRequired = !ReadOnly(tool, json.RootElement) }, Json.Options);
     }
 
+    public string InvokeSidebar(UIApplication app,string args){
+        var isolated=new ReferenceRuntime();
+        isolated.dispatcher.SidebarStrict=true;
+        return isolated.Invoke(app,"apply_drawing_plan",args,true);
+    }
+
     public string Invoke(UIApplication app, string name, string args, bool approved)
     {
         var tool = Tool(name);

@@ -4,7 +4,7 @@
 - ACadSharp 3.4.9 · Copyright (c) 2024 Albert Domenech · MIT。
 - Microsoft.Bcl.HashCode、Microsoft.Bcl.AsyncInterfaces、System.Buffers、System.Memory、System.Numerics.Vectors、System.Runtime.CompilerServices.Unsafe、System.Text.Encodings.Web、System.Text.Json、System.Threading.Tasks.Extensions、System.ValueTuple · Copyright Microsoft Corporation · MIT。
 
-- BIM-AI-Studio · Apache License 2.0，见 source/reference2027/LICENSE 和 NOTICE。
+- BIM-AI-Studio · Apache License 2.0，见 runtime2024/LICENSE 和 NOTICE。
 
 ## MIT
 

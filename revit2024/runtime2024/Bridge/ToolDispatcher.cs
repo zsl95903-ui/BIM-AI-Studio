@@ -1110,6 +1110,7 @@ internal sealed partial class ToolDispatcher
         var results = new List<object>();
         var stopOnError = Json.Bool(source, "stopOnError", true);
         var pendingZoomIds = new List<long>();
+        var strictFailures=new StrictFailures();
         var group = new TransactionGroup(document, $"{BatchName}: Drawing plan");
         group.Start();
 
@@ -1119,7 +1120,8 @@ internal sealed partial class ToolDispatcher
             {
                 transaction.Start();
             var failureOptions = transaction.GetFailureHandlingOptions();
-            failureOptions.SetFailuresPreprocessor(new WarningSuppressor());
+            failureOptions.SetFailuresPreprocessor(SidebarStrict ? (IFailuresPreprocessor)strictFailures : new WarningSuppressor());
+            if(SidebarStrict)failureOptions.SetClearAfterRollback(true);
             transaction.SetFailureHandlingOptions(failureOptions);
                 ExecutePlanPhase(
                     context,
@@ -1129,14 +1131,17 @@ internal sealed partial class ToolDispatcher
                     includeDimensions: false,
                     pendingZoomIds);
                 document.Regenerate();
-                EnsureCommitted(transaction.Commit());
+                var outcome=transaction.Commit();
+                if(SidebarStrict && outcome!=TransactionStatus.Committed)throw new InvalidOperationException("计划已停止 "+strictFailures.Reason);
+                EnsureCommitted(outcome);
             }
 
             using (var transaction = new Transaction(document, $"{BatchName}: Dimensions"))
             {
                 transaction.Start();
             var failureOptions = transaction.GetFailureHandlingOptions();
-            failureOptions.SetFailuresPreprocessor(new WarningSuppressor());
+            failureOptions.SetFailuresPreprocessor(SidebarStrict ? (IFailuresPreprocessor)strictFailures : new WarningSuppressor());
+            if(SidebarStrict)failureOptions.SetClearAfterRollback(true);
             transaction.SetFailureHandlingOptions(failureOptions);
                 ExecutePlanPhase(
                     context,
@@ -1145,9 +1150,12 @@ internal sealed partial class ToolDispatcher
                     stopOnError,
                     includeDimensions: true,
                     pendingZoomIds);
-                EnsureCommitted(transaction.Commit());
+                var outcome=transaction.Commit();
+                if(SidebarStrict && outcome!=TransactionStatus.Committed)throw new InvalidOperationException("计划已停止 "+strictFailures.Reason);
+                EnsureCommitted(outcome);
             }
 
+            if(SidebarStrict) CheckCreated(document,operations,results);
             if (dryRun)
             {
                 group.RollBack();

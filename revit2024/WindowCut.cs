@@ -133,7 +133,7 @@ internal static class WindowCut
             }
             results.Add(new {wallId=w.Id.Value,w.Name,eligible,signature,blockedPercent=Math.Round(fraction*100,3),structural=w.get_Parameter(BuiltInParameter.WALL_STRUCTURAL_SIGNIFICANT)?.AsInteger()==1});
         }
-        if(c.Tool==Preview) return new {windowId=id,hostId=host.Id.Value,widthMm=Math.Round((x1-x0)*304.8,2),heightMm=Math.Round((top-bottom)*304.8,2),
+        if(c.Tool==Preview) return new {windowId=id,hostId=host.Id.Value,cutBottomMm=Math.Round(bottom*304.8,2),cutTopMm=Math.Round(top*304.8,2),widthMm=Math.Round((x1-x0)*304.8,2),heightMm=Math.Round((top-bottom)*304.8,2),
             hostBlockedPercent=Math.Round(hostFraction*100,4),walls=results,scope="本文件相邻300mm内平行直基本墙。仅整幅遮挡可补切，未检查链接、梁柱或幕墙。"};
         var target=Id(c,"wallId");
         if(!approved || !selected.TryGetValue(target,out var item) || item.signature!=c.WindowSignature)

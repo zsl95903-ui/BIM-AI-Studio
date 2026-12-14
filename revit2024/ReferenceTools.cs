@@ -132,8 +132,11 @@ internal sealed class ReferenceTools
         return $"{request.Tool} · 参数 " + (json.Length <= 700 ? json : json.Substring(0, 700) + "…（完整参数见任务明细）");
     }
 
+    internal string SidebarDrawing(UIApplication app,string args)=>Call("InvokeSidebar",app,args);
+
     internal string Inspect(ReferenceCommand request)
     {
+        if(request==null)throw new BridgeCallException("invalid_arguments","缺少 reference");
         if (WallOpenings.Local(request.Tool)) return WallOpenings.Inspect(request);
         if (WindowCut.Local(request.Tool)) return WindowCut.Inspect(request);
         if (BeamLayout.IsLocal(request.Tool)) return BeamLayout.Inspect(request);

@@ -25,6 +25,10 @@ internal sealed class FamilyTypeService : IFamilyTypeService
         var source = doc.GetElement(new ElementId(sourceTypeId)) as ElementType
                      ?? throw new InvalidOperationException($"元素 {sourceTypeId} 不是可复制的类型（ElementType）。");
 
+        if (source is FamilySymbol symbol)
+            foreach (var candidate in symbol.Family.GetFamilySymbolIds())
+                if (doc.GetElement(candidate) is FamilySymbol other && string.Equals(other.Name,newTypeName.Trim(),StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"同族已有类型 {other.Name}，ID {candidate.Value}。请核实粗略尺寸后复用该 ID，或指定不同名称。");
         var duplicated = source.Duplicate(newTypeName);
         return (int)duplicated.Id.Value;
     }

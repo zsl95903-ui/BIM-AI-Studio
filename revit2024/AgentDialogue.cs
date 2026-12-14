@@ -45,6 +45,67 @@ internal sealed class AgentDialogue
         if(result.Action!="reply") return "已拦截非只读提案，未执行任何写入。";
         return result.Text??"未收到答复";
     }
+    internal static Map Numeric(Map src,string fields){
+        var dst=new Map();
+        foreach(var key in fields.Split(' '))if(src.TryGetValue(key,out var value)&&(value is int||value is long||value is double||value is decimal||value is float))dst[key]=value;
+        return dst;
+    }
+    internal static string Digest(string token,string url,string model,string payload){
+        using var sha=System.Security.Cryptography.SHA256.Create();
+        var text=new JavaScriptSerializer().Serialize(new[]{token,url,model,payload});
+        return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text))).Replace("-","");
+    }
+    internal object Scoped(AgentRequest r,Func<ReferenceCommand,object> read){
+        var ids=r.ElementIds;
+        if(ids==null||ids.Length<2||ids.Length>17||ids.Any(i=>i<=0)||ids.Distinct().Count()!=ids.Length||string.IsNullOrWhiteSpace(r.Query)||r.Query.Length>800)
+            throw new ArgumentException("请指定一扇窗、宿主墙及可选同线墙，问题限 800 字。");
+        var json=new JavaScriptSerializer{MaxJsonLength=1048576};
+        Map Read(string tool,Map args)=>(Map)json.DeserializeObject(json.Serialize(read(new ReferenceCommand{Tool=tool,Arguments=args})));
+        var settings=ModelSettings.Load();
+        if(!Uri.TryCreate(settings.Endpoint,UriKind.Absolute,out var uri)||uri.Scheme!="https"||uri.UserInfo.Length!=0)throw new ArgumentException("请配置 HTTPS 模型服务。");
+        var origin=uri.GetLeftPart(UriPartial.Authority);
+        var window=Read(WallOpenings.Estimate,new Map{{"windowId",ids[0]}});
+        if(Convert.ToInt64(window["windowId"])!=ids[0]||Convert.ToInt64(window["wallId"])!=ids[1])throw new ArgumentException("第二项必须是该窗的宿主墙。");
+        var walls=new List<Map>();
+        if(ids.Length>2){
+            var nearby=Read(WallOpenings.Related,new Map{{"windowId",ids[0]},{"wallId",ids[1]}});
+            foreach(var row in ((object[])nearby["rows"]).Cast<Map>().Where(x=>ids.Skip(2).Contains(Convert.ToInt64(x["wallId"])))){
+                var wall=Numeric(row,"wallId bottomMm topMm thicknessMm");
+                if(row.TryGetValue("level",out var level)&&level is string levelName&&System.Text.RegularExpressions.Regex.IsMatch(levelName,@"^[1-9][0-9]?[Ff]$"))
+                    wall["floorNumber"]=int.Parse(levelName.Substring(0,levelName.Length-1));
+                if(row.TryGetValue("segment",out var part)&&part is Map seg)wall["estimate"]=Numeric(seg,"widthMm bottomMm topMm estimatedBlockedPercent");
+                walls.Add(wall);
+            }
+        }
+        Map cut=null;
+        try{
+            var check=Read(WindowCut.Preview,new Map{{"windowId",ids[0]}});
+            if(Convert.ToInt64(check["windowId"])!=ids[0]||Convert.ToInt64(check["hostId"])!=ids[1])throw new InvalidOperationException("窗宿主已变化");
+            cut=Numeric(check,"widthMm heightMm cutBottomMm cutTopMm hostBlockedPercent");
+            cut["walls"]=((object[])check["walls"]).Cast<Map>().Where(x=>ids.Skip(2).Contains(Convert.ToInt64(x["wallId"]))).Select(x=>Numeric(x,"wallId blockedPercent")).ToArray();
+        }catch(ArgumentException){cut=null;}
+        var payload=json.Serialize(new {question=r.Query,unit="mm",cut,window=Numeric(window,"windowId wallId roughWidth roughHeight familyWidth familyHeight projectedWidthMm projectedHeightMm projectedBottomMm projectedTopMm bottomMm topMm"),walls});
+        var hash=Digest(r.DocumentToken,settings.Endpoint,settings.Model,payload);
+        if(r.Action=="agent_preview")return new{ok=true,origin,model=settings.Model,fingerprint=hash,payload=json.DeserializeObject(payload),sent=false,readOnly=true};
+        if(r.Origin!=origin||r.Fingerprint!=hash||string.IsNullOrWhiteSpace(r.RequestId)||r.RequestId.Length>100)throw new ArgumentException("目的地或摘要不符，请重新预览并核对。");
+        lock(gate){
+            if(id==r.RequestId&&token==r.DocumentToken){
+                if(boundHash!=hash)throw new ArgumentException("requestId 已占用");
+                return Status(r);
+            }
+            if(busy)throw new InvalidOperationException("已有诊断进行中");
+            prior.Clear();parent=null;boundHash=hash;id=r.RequestId;token=r.DocumentToken;prompt=r.Query;trace.Clear();answer=error=null;busy=true;
+            cancel?.Dispose();cancel=new CancellationTokenSource(TimeSpan.FromMinutes(2));var ct=cancel.Token;
+            Task.Run(async()=>{
+                try{
+                    var reply=await new ModelClient().Send(settings,payload,false,ct,referenceContext:"只读 BIM 诊断。仅用本轮提供的毫米数据，回答 question。不可调用工具或提议自动写入。区分 rough 粗略洞口、family 族尺寸、projected 包络和估算遮挡。无数据不能判为零，不按数组顺序猜楼层，cutBottomMm 与 bottomMm 不能混用。用中文简答。");
+                    lock(gate){ct.ThrowIfCancellationRequested();if(reply.Action!="reply")throw new ArgumentException("非诊断结果已拦截");answer=reply.Text;busy=false;}
+                }catch(Exception ex){lock(gate){error=ex is OperationCanceledException?"诊断取消或超时":"限定诊断失败 "+ex.GetType().Name;busy=false;}}
+            });
+            return Status(r);
+        }
+    }
+    string boundHash;
     internal object Start(AgentRequest request,Func<Task<object>> context,Func<ReferenceCommand,string,Task<object>> read)
     {
         if(string.IsNullOrWhiteSpace(request.Query)||request.Query.Length>2000 ||string.IsNullOrWhiteSpace(request.RequestId)||request.RequestId.Length>100)
@@ -53,18 +114,18 @@ internal sealed class AgentDialogue
         {
             if(request.RequestId==id && request.DocumentToken==token)
             {
-                if(request.Query!=prompt || parent!=request.JobId) throw new ArgumentException("requestId 已被占用");
+                if(boundHash!=null||request.Query!=prompt || parent!=request.JobId) throw new ArgumentException("requestId 已被占用");
                 return Status(request);
             }
             if(busy) throw new InvalidOperationException("已有诊断进行中");
             if(!string.IsNullOrWhiteSpace(request.JobId))
             {
-                if(request.JobId!=id || token!=request.DocumentToken || answer==null) throw new ArgumentException("只能接续同文档最近完成的会话");
+                if(boundHash!=null||request.JobId!=id || token!=request.DocumentToken || answer==null) throw new ArgumentException("只能接续同文档最近完成的会话");
                 prior.Add(prompt);prior.Add(answer.Length>3000?answer.Substring(0,3000):answer);
                 if(prior.Count>6) prior.RemoveRange(0,2);
             }
             else prior.Clear();
-            parent=request.JobId;id=request.RequestId;token=request.DocumentToken;prompt=request.Query;
+            boundHash=null;parent=request.JobId;id=request.RequestId;token=request.DocumentToken;prompt=request.Query;
             trace.Clear();answer=error=null;busy=true;
             cancel?.Dispose();cancel=new CancellationTokenSource(TimeSpan.FromMinutes(2));
             var ct=cancel.Token;
@@ -87,7 +148,7 @@ internal sealed class AgentDialogue
     {
         lock(gate)
         {
-            if(id==null || id!=(request.Action=="agent_ask"?request.RequestId:request.JobId) || token!=request.DocumentToken)
+            if(id==null || id!=((request.Action=="agent_ask"||request.Action=="agent_share")?request.RequestId:request.JobId) || token!=request.DocumentToken)
                 throw new ArgumentException("诊断任务不存在或项目不匹配");
             if(request.Action=="agent_stop" && busy) cancel.Cancel();
             return new {ok=true,jobId=id,state=busy?"running":error!=null?"failed":"completed",answer,error,trace=trace.ToArray(),readOnly=true};

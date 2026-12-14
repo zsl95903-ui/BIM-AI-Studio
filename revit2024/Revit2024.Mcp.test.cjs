@@ -85,7 +85,7 @@ async function main() {
     assert.equal(received.length-start,17);
     assert(received.slice(start).every(x=>x.action==='reference_read' && x.documentToken==='doc-mock'));
     const tools = (await call('tools/list')).result.tools;
-    for(const action of ['agent_ask','agent_poll','agent_stop'])assert(tools.some(tool=>tool.name==='revit2024_'+action));
+    for(const action of ['agent_preview','agent_share','agent_ask','agent_poll','agent_stop'])assert(tools.some(tool=>tool.name==='revit2024_'+action));
     await call('tools/call',{name:'revit2024_agent_ask',arguments:{documentToken:'doc-mock',requestId:'diag',query:'只读检查'}});
     assert.equal(received.at(-1).action,'agent_ask');
     assert(tools.some(tool => tool.name === 'revit2024_reference_catalog'));

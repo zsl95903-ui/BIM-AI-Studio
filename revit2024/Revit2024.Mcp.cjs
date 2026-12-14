@@ -65,6 +65,8 @@ const list = [
   tool('capabilities', 'Read the running Revit 2024 bridge version and readiness.', 'hello', object({})),
   tool('window_audit','Local only. Estimate the opening, resolve host and check aligned walls. Never authorizes a write.','window_audit',
     object({documentToken:token,windowId:{type:'integer',minimum:1}},['documentToken','windowId'])),
+  ...['agent_preview','agent_share'].map(action=>tool(action,action==='agent_preview'?'Local only. Preview scoped numeric window evidence and configured model origin.':'Send only reviewed window evidence and question to the approved model origin. Requires explicit authorization. Poll with agent_poll.',action,
+    object({documentToken:token,elementIds:{type:'array',minItems:2,maxItems:17,items:{type:'integer',minimum:1},description:'Window, host wall, then optional aligned walls'},query:strings('Question up to 800 characters'),...(action==='agent_share'?{origin:strings('Reviewed HTTPS origin'),fingerprint:strings('Fingerprint from preview'),requestId:strings('Unique job ID')}:{})},['documentToken','elementIds','query',...(action==='agent_share'?['origin','fingerprint','requestId']:[])]))),
   tool('agent_ask','Start read-only window and wall diagnosis using the configured model API. Optional jobId continues the most recent completed dialogue.','agent_ask',
     object({documentToken:token, requestId:strings('New unique turn ID'),query:strings('Question'),jobId:strings('Previous turn ID')},['documentToken','requestId','query'])),
   ...['agent_poll','agent_stop'].map(action=>tool(action,'Read diagnostic answer and trace or cancel the current turn.',action,object({documentToken:token,jobId:strings('Diagnostic turn ID')},['documentToken','jobId']))),
@@ -257,7 +259,7 @@ async function serve(pid) {
     const failure = (code, message) => write({ jsonrpc: '2.0', id: item.id, error: { code, message } });
     if (item.method === 'initialize') {
       success({ protocolVersion: mcpProtocol, capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'bim-batch-revit-2024', version: '1.0.0' } });
+        serverInfo: { name: 'bim-batch-revit-2024', version: '1.1.0' } });
     } else if (item.method === 'ping') success({});
     else if (!initialized) failure(-32002, 'Initialize the MCP connection first.');
     else if (item.method === 'tools/list') success({ tools: list.map(({ action, ...definition }) => definition).concat(await referenceTools()) });

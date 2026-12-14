@@ -27,6 +27,7 @@ public sealed class Application : IExternalApplication
     public Result OnStartup(UIControlledApplication app)
     {
         workbenchHost = new RevitWorkbenchHost();
+        app.ControlledApplication.DocumentChanged += workbenchHost.Changed;
         panel = new Workbench(() => Library, workbenchHost);
         app.RegisterDockablePane(PaneId, "BIM 批量建模 2024", new WorkbenchProvider(panel));
         var ribbon = app.CreateRibbonPanel("BIM 批量建模 2024");
@@ -52,6 +53,7 @@ public sealed class Application : IExternalApplication
     public Result OnShutdown(UIControlledApplication app)
     {
         app.ControlledApplication.ApplicationInitialized -= InitializeBridge;
+        app.ControlledApplication.DocumentChanged -= workbenchHost.Changed;
         pipe?.Dispose();
         panel?.Dispose();
         return Result.Succeeded;
@@ -103,7 +105,7 @@ internal sealed class WorkbenchProvider : IDockablePaneProvider
     }
 }
 
-internal sealed class RevitWorkbenchHost : IWorkbenchHost, IExternalEventHandler
+internal sealed partial class RevitWorkbenchHost : IWorkbenchHost, IExternalEventHandler
 {
     private Action<UIApplication> work;
     private ExternalEvent external;

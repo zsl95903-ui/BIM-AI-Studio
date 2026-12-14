@@ -1,5 +1,11 @@
 # Changelog
 
+## Revit 2024 v3.0.0
+
+- MCP stdio 适配器 1.1.0 增加窗墙数据预览与限定共享，保持管道协议 1.0。
+- 侧栏增加本地任务确认、单次自动、只读和经典模式。补充梁板接合、任务核验、窗洞尺寸及包络区分。
+- 发布可编辑的教学综合楼模型与三维效果图。独立维护 runtime2024，保留中文族库配置工具。
+
 ## Unreleased
 
 - Added a separate Revit 2024 source build, local MCP adapter, family lookup, drawing summaries, approval workflow and regression tests.

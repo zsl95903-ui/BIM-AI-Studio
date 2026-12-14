@@ -21,6 +21,8 @@ public sealed class AgentRequest
     public string DocumentToken { get; set; }
     public long[] ElementIds { get; set; }
     public string Query { get; set; }
+    public string Origin { get; set; }
+    public string Fingerprint { get; set; }
     public string Section { get; set; }
     public string AssetId { get; set; }
     public string JobId { get; set; }
@@ -163,7 +165,7 @@ internal sealed class AgentPipe : IDisposable
                 return new
                 {
                     ok = true, protocol = Protocol, processId = Process.GetCurrentProcess().Id, modelReady = ready(),
-                    actions = new[] { "hello", "context", "elements", "search", "types", "preview", "stage", "status", "cancel", "native_catalog", "query_model", "preview_plan", "stage_plan", "reference_catalog", "reference_read", "reference_stage", "agent_ask", "agent_poll", "agent_stop" },
+                    actions = new[] { "hello", "context", "elements", "search", "types", "preview", "stage", "status", "cancel", "native_catalog", "query_model", "preview_plan", "stage_plan", "reference_catalog", "reference_read", "reference_stage", "agent_preview", "agent_share", "agent_ask", "agent_poll", "agent_stop" },
                     writeApproval = "revit_ui", maxBatchRows = Input.MaxRows, maxElementIds = 100
                 };
             case "context":
@@ -192,6 +194,11 @@ internal sealed class AgentPipe : IDisposable
             case "preview_plan":
                 RequiredToken(request);
                 return new { ok = true, result = Wait(nativePreview(request.DocumentToken, NativeContract.Validate(request.Plan))) };
+            case "agent_preview":
+            case "agent_share":
+                if(!versioned)throw new ArgumentException("要求协议 1.0");
+                RequiredToken(request);
+                return dialogue.Scoped(request,c=>Wait(referenceRead(c,request.DocumentToken)));
             case "agent_ask":
             case "agent_poll":
             case "agent_stop":
@@ -201,9 +208,11 @@ internal sealed class AgentPipe : IDisposable
             case "reference_catalog":
                 return new { ok = true, result = referenceCatalog(request.Query) };
             case "reference_read":
+                if(request.Reference==null)throw new BridgeCallException("invalid_arguments","缺少 reference");
                 RequiredToken(request);
                 return new { ok = true, result = Wait(referenceRead(request.Reference, request.DocumentToken)) };
             case "reference_stage":
+                if(request.Reference==null)throw new BridgeCallException("invalid_arguments","缺少 reference");
                 if (!versioned) throw new BridgeCallException("unsupported_protocol", "reference_stage 需要协议 1.0。");
                 referenceInspect(request.Reference);
                 return Stage(request, true, reference: request.Reference);

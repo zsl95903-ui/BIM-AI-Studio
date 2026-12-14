@@ -9,7 +9,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Core.cs;Index.cs;RevitHost.cs;Panel.cs;AgentPipe.cs;ModelApi.cs;AgentSession.cs;BeamLayout.cs;WindowCut.cs;WallOpenings.cs;AgentDialogue.cs;Attachments.cs;DoorIntent.cs;DoorMove.cs;DoorDependencies.cs;NativeContract.cs;NativePlanHost.cs;NativeQueries.cs;ReferenceTools.cs;ReferenceAssemblyResolver.cs" />
+    <Compile Include="SidebarCache.cs;SidebarTask.cs;FloorBeamCheck.cs;DrawingGuard.cs;SidebarExecution.cs;SidebarUI.cs;Core.cs;Index.cs;RevitHost.cs;Panel.cs;AgentPipe.cs;ModelApi.cs;AgentSession.cs;BeamLayout.cs;WindowCut.cs;WallOpenings.cs;AgentDialogue.cs;Attachments.cs;DoorIntent.cs;DoorMove.cs;DoorDependencies.cs;NativeContract.cs;NativePlanHost.cs;NativeQueries.cs;ReferenceTools.cs;ReferenceAssemblyResolver.cs" />
     <Reference Include="RevitAPI"><HintPath>$(RevitDir)\RevitAPI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="RevitAPIIFC"><HintPath>$(RevitDir)\RevitAPIIFC.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="RevitAPIUI"><HintPath>$(RevitDir)\RevitAPIUI.dll</HintPath><Private>false</Private></Reference>

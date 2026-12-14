@@ -32,6 +32,41 @@ internal static class Checks
     }
 
     [STAThread]
+    static void SidebarTests(){
+        var json=new JavaScriptSerializer();
+        Check(AgentDialogue.Digest("a","b","c","d")!=AgentDialogue.Digest("a","B","c","d"),"scope binds endpoint");
+        Check(AgentDialogue.Numeric(new System.Collections.Generic.Dictionary<string,object>{{"id",42},{"name","secret"},{"width","text"}},"id width").Count==1,"numeric filter");
+        Check(SidebarIntent.Parse("反向接合选中梁板").ReverseCut&&SidebarIntent.Parse("不要反向接合选中梁板")==null,"explicit reverse command");
+        Check(SidebarIntent.Parse("检查梁板衔接").ReadOnly&&!new SidebarPlan{Intent=SidebarIntent.Parse("接合梁板")}.CanAuto,"joint checks and approval");
+        Check(SidebarIntent.Parse("把图中的框架结构如梁和柱子隔离出来")?.Columns==true,"offline framing intent");
+        Check(SidebarIntent.Parse("别隔离梁柱，再删除柱")==null,"negated mixed request cannot auto-run");
+        var intent=SidebarIntent.Parse("把四层的梁复制到屋面、屋顶");
+        Check(intent?.Source=="4F"&&intent.Targets.Length==2,"multi-level typed scope");
+        Reject(()=>SidebarIntent.Parse("复制4层梁到4F"),"reject self-copy");
+        Check(SidebarIntent.Parse("选中窗补洞").Kind=="cut","cut explicit intent");
+        var plan=new SidebarPlan{Intent=intent,View=2,Stamp="a",Token="d",Count=200};
+        Check(plan.CanAuto,"bound auto limit");
+        plan.Count++;Check(!plan.CanAuto,"auto over limit");
+        plan.Intent=SidebarIntent.Parse("选中窗补洞");plan.Count=1;Check(!plan.CanAuto,"existing wall requires approval");
+        bool blocked=false;
+        try{plan.Claim("d",2,"b");}catch(InvalidOperationException){blocked=true;}
+        Check(blocked,"revision changed");
+        blocked=false;
+        try{plan.Claim("d",2,"a");}catch(InvalidOperationException){blocked=true;}
+        Check(blocked,"claim cannot replay");
+        var wall=new{type="create_straight_wall",levelId=1,wallTypeId=3,start=new{x=0,y=0},end=new{x=5000,y=0},heightMm=3200};
+        Check(DrawingGuard.Validate(json.Serialize(new{ops=new[]{wall}}))==1,"bounded wall plan");
+        Reject(()=>DrawingGuard.Validate(json.Serialize(new{ops=new[]{wall,wall}})),"duplicate ops");
+        Reject(()=>DrawingGuard.Validate(json.Serialize(new{ops=new object[]{wall,new{type="delete_elements"}}})),"mixed destructive plan");
+        Reject(()=>DrawingGuard.Validate(json.Serialize(new{ops=new[]{wall},stopOnError=false})),"cannot disable rollback");
+        var cache=new SidebarCache();
+        var result=cache.Compact(json.Serialize(new{rows=Enumerable.Range(0,30000).ToArray(),unit="mm"}));
+        var page=json.Deserialize<Dictionary<string,object>>(result);
+        Check((int)page["count"]==30000&&result.Length<3000,"30000 ids compacted");
+        var args=new Dictionary<string,object>{{"cacheId",page["cacheId"]},{"offset",29999}};
+        Check(cache.Read(args).Contains("[29999]"),"last cache page");
+        Reject(()=>new SidebarCache().Read(args),"no cache cross session");
+    }
     internal static void Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
@@ -75,6 +110,7 @@ internal static class Checks
             }
             return;
         }
+        SidebarTests();
         var directory = Path.Combine(Path.GetTempPath(), "BimBatch2024.Tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(directory, "Chinese", "建筑", "门"));
         Directory.CreateDirectory(Path.Combine(directory, "Chinese", "家具"));
