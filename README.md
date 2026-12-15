@@ -8,6 +8,17 @@
 
 [Revit 2024 快速开始](revit2024/) · [外部 Agent 接口](revit2024/AGENT-BRIDGE.md) · [2027 工具集](toolset/) · [2027 应用层](https://github.com/zsl95903-ui/BIM-AI-Studio-App)
 
+## 选择项目
+
+| 需求 | 开发入口 |
+| --- | --- |
+| 安装已发布的稳定版 | [Revit 2024 v3.1.0](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/tag/revit2024-v3.1.0) |
+| 使用独立内嵌建模，或开发 Revit 工具、会话与执行流程 | [BIM-AI-Studio-Revit2024](https://github.com/zsl95903-ui/BIM-AI-Studio-Revit2024) · [独立版和连接版预览](https://github.com/zsl95903-ui/BIM-AI-Studio-Revit2024/releases/tag/v3.2.0-preview.1) |
+| 对接外部 Agent、MCP、JavaScript SDK 或开发行业适配器 | [Industry-Agent-Channel](https://github.com/zsl95903-ui/Industry-Agent-Channel) |
+| 维护 2027 应用及其工具 | [2027 应用](https://github.com/zsl95903-ui/BIM-AI-Studio-App) · [工具与运行时](src/) |
+
+本仓库保留稳定发布、2027 工具、教学模型和开发历史。下方 revit2024 目录是拆分前基线。新增功能及问题反馈请按上表进入对应仓库。[开发归档与版本配对](docs/development-archive.md)
+
 ## 建筑效果参考 · 教学综合楼
 
 [![教学综合楼的 Revit 三维视图，展示外廊、立面装饰框和斜翼入口](examples/teaching-building/overview.png)](examples/teaching-building/)
