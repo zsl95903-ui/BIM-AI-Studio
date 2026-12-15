@@ -10,6 +10,8 @@ internal sealed partial class ToolDispatcher
 {
     private void Register2024Extensions()
     {
+        Add("ensure_wall_type","创建或复用单层基本墙类型，校验材料与宽度；同名冲突拒绝。",true,"建筑",
+            """{"type":"object","required":["sourceTypeId","name","widthMm"],"additionalProperties":false,"properties":{"sourceTypeId":{"type":"integer","minimum":1},"name":{"type":"string"},"widthMm":{"type":"number","minimum":5,"maximum":3000}}}""", EnsureType);
         Add("create_stair_layout", "用明确的上下标高创建 1–3 跑折返楼梯及平台。", false, "楼梯",
             """{"type":"object","required":["baseLevelId","topLevelId","runCount","xMm","yMm","widthMm","treadMm","wellMm","landingMm"],"additionalProperties":false,"properties":{"baseLevelId":{"type":"integer","minimum":1},"topLevelId":{"type":"integer","minimum":1},"runCount":{"type":"integer","minimum":1,"maximum":3},"xMm":{"type":"number"},"yMm":{"type":"number"},"widthMm":{"type":"number","minimum":500},"treadMm":{"type":"number","minimum":150,"maximum":450},"wellMm":{"type":"number","minimum":0},"landingMm":{"type":"number","minimum":500}}}""",
             context =>

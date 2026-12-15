@@ -92,6 +92,7 @@ internal sealed partial class ToolDispatcher
         _tools = tools.ToDictionary(tool => tool.Name, StringComparer.OrdinalIgnoreCase);
         RegisterCanonicalTools();
         Register2024Extensions();
+        RegisterWalls();
     }
 
     public IReadOnlyCollection<ToolDefinition> Tools => _tools.Values;
@@ -504,9 +505,7 @@ internal sealed partial class ToolDispatcher
             {
                 TypeId = type.Id.Value,
                 Name = type.Name,
-                ThicknessMm = Math.Round(
-                    Units.FeetToMm(type.get_Parameter(BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM)?.AsDouble() ?? 0),
-                    3),
+                ThicknessMm = type.GetCompoundStructure()?.GetWidth()*304.8,
             })
             .ToArray();
         return new
@@ -764,7 +763,7 @@ internal sealed partial class ToolDispatcher
         var levelId = ResolveLevelId(context.Document, source);
         var wallTypeId = ResolveWallTypeId(context.Document, source);
 
-        var heightMm = Json.Double(source, "heightMm", Json.Double(source, "height", 3600));
+        var heightMm = Json.Double(source, "heightMm", Json.Double(source, "height", 3000));
         var offsetMm = Json.Double(source, "offsetMm", Json.Double(source, "offset", 0));
         var wall = Wall.Create(
             context.Document,
@@ -1253,7 +1252,7 @@ internal sealed partial class ToolDispatcher
                 {
                     "create_grids" => CreateGrids(context with { Arguments = operation }),
                     "create_level" => CreateLevel(context with { Arguments = operation }),
-                    "create_straight_wall" => CreateStraightWall(context with { Arguments = operation }),
+                    "create_straight_wall" => WallOperation(context with { Arguments = operation }),
                     "create_wall_with_openings" => CreateWallWithOpenings(context with { Arguments = operation }),
                     "create_floor_by_profile" => CreateFloorByProfile(context with { Arguments = operation }),
                     "create_boxes" => CreateBoxes(context with { Arguments = operation }),

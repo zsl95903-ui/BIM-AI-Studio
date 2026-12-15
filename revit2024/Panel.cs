@@ -74,7 +74,7 @@ internal sealed partial class Workbench : UserControl, IDisposable
     {
         this.library = library;
         this.host = host;
-        Background = ColorBrush("#F5F6FB");
+        Background = ColorBrush("#F3F7F8");
         Foreground = ColorBrush("#162138");
         FontFamily = new FontFamily("Microsoft YaHei UI");
         FontSize = 13;
@@ -119,7 +119,7 @@ internal sealed partial class Workbench : UserControl, IDisposable
         panel.Children.Add(conversationScroll);
         BuildWelcome();
 
-        var composer = new Border { Background = Brushes.White, BorderBrush = ColorBrush("#C9CBE0"),
+        var composer = new Border { Background = Brushes.White, BorderBrush = ColorBrush("#BCD2D3"),
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Padding = new Thickness(10, 8, 10, 7),
             Margin = new Thickness(14, 6, 14, 13) };
         Grid.SetRow(composer, 1);
@@ -168,19 +168,21 @@ internal sealed partial class Workbench : UserControl, IDisposable
     private void BuildWelcome()
     {
         var intro = new StackPanel { Margin = new Thickness(20, 24, 20, 8) };
-        intro.Children.Add(new Border { Background = ColorBrush("#EBE8FF"), CornerRadius = new CornerRadius(12),
+        intro.Children.Add(new Border { Background = ColorBrush("#DDF4EF"), CornerRadius = new CornerRadius(12),
             Width = 42, Height = 42, HorizontalAlignment = HorizontalAlignment.Left,
-            Child = new TextBlock { Text = "◇", Foreground = ColorBrush("#563ECB"), FontSize = 23, FontWeight = FontWeights.Bold,
+            Child = new TextBlock { Text = "B", Foreground = ColorBrush("#087974"), FontSize = 23, FontWeight = FontWeights.Bold,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
-        var title = Title("今天要建什么？", 25);
+        var title = Title("从哪里开始？", 22);
         title.Margin = new Thickness(0, 13, 0, 3);
         intro.Children.Add(title);
-        var description = Copy("写下建模要求，或附上 PDF、DWG 图纸。");
+        var description = Copy("查族、检查构件或准备建模任务。复杂图纸请在「外部协作」中关联索引。");
         description.Foreground = ColorBrush("#626A80");
         intro.Children.Add(description);
         var presets = new StackPanel { Margin = new Thickness(0, 13, 0, 0) };
         var suggestions = new[]
         {
+            ("检查选中的窗", "检查选中窗的洞口"),
+            ("隔离梁和柱", "隔离梁和柱"),
             ("查找防火门", "查族 防火门"),
             ("准备一批构件", "帮我准备一个批量放置任务，先问我需要的楼层、族类型和坐标。")
         };
@@ -234,7 +236,7 @@ internal sealed partial class Workbench : UserControl, IDisposable
             Margin = isUser ? new Thickness(48, 0, 0, 0) : new Thickness(0, 0, 20, 0),
             CornerRadius = new CornerRadius(13),
             HorizontalAlignment = isUser ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-            Background = isUser ? ColorBrush("#EDEAFF") : Brushes.White,
+            Background = isUser ? ColorBrush("#E2F4F0") : Brushes.White,
             BorderBrush = ColorBrush("#E3E6F0"), BorderThickness = new Thickness(1), Child = line };
         var sender = Copy(isUser ? "你" : "BIM 建模助手");
         sender.Foreground = ColorBrush("#68728B");
@@ -1129,9 +1131,9 @@ internal sealed partial class Workbench : UserControl, IDisposable
         {
             Content = text, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 2, 5, 2),
             MinHeight = 32, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand,
-            Background = primary ? ColorBrush("#563BD2") : ColorBrush("#FFFFFF"),
+            Background = primary ? ColorBrush("#087974") : ColorBrush("#FFFFFF"),
             Foreground = primary ? Brushes.White : ColorBrush("#36435F"),
-            BorderBrush = primary ? ColorBrush("#563BD2") : ColorBrush("#D8DCEB"), BorderThickness = new Thickness(1)
+            BorderBrush = primary ? ColorBrush("#087974") : ColorBrush("#D8DCEB"), BorderThickness = new Thickness(1)
         };
         var shell = new FrameworkElementFactory(typeof(Border));
         shell.SetValue(Border.CornerRadiusProperty, new CornerRadius(9));

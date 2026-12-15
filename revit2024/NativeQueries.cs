@@ -12,11 +12,12 @@ public sealed class NativeQuery
 {
     public string Tool { get; set; }
     public string Match { get; set; }
+    public long[] ElementIds {get;set;}
     public long? ElementId { get; set; }
     public int? Limit { get; set; }
 }
 
-internal static class NativeQueries
+internal static partial class NativeQueries
 {
     internal static object Run(Document doc, NativeQuery request)
     {
@@ -48,7 +49,7 @@ internal static class NativeQueries
                     .Select(type => new { id = type.Id.Value, type.Name, kind = type.Kind.ToString(), widthMm = type.Width * 304.8 }), limit);
             case "get_floor_types":
                 return Page(Collect(typeof(FloorType)).Cast<FloorType>().Where(type => Names(type.Name))
-                    .Select(type => new { id = type.Id.Value, type.Name, type.IsFoundationSlab }), limit);
+                    .Select(type => new { id = type.Id.Value, type.Name, thicknessMm=Thickness(type), type.IsFoundationSlab }), limit);
             case "get_family_types":
                 return Page(Collect(typeof(FamilySymbol)).Cast<FamilySymbol>()
                     .Where(type => Names(type.Name, type.FamilyName, type.Category?.Name))
@@ -87,17 +88,11 @@ internal static class NativeQueries
                         dataType = parameter.Definition.GetDataType().TypeId, storage = parameter.StorageType.ToString(),
                         readOnly = parameter.IsReadOnly, display = parameter.AsValueString() ?? (parameter.StorageType == StorageType.String ? parameter.AsString() : null) }), limit);
             case "get_element_geometry":
-                var target = One(doc, request);
-                var bounds = target.get_BoundingBox(null);
-                return new
-                {
-                    id = target.Id.Value,
-                    boxMm = bounds == null ? null : new { min = Point(bounds.Transform.OfPoint(bounds.Min)), max = Point(bounds.Transform.OfPoint(bounds.Max)) },
-                    curveMm = target.Location is LocationCurve location ? CurveData(location.Curve) : null,
-                    pointMm = target.Location is LocationPoint insertion ? Point(insertion.Point) : null,
-                    areaM2 = Double(target, BuiltInParameter.HOST_AREA_COMPUTED) * .09290304,
-                    volumeM3 = Double(target, BuiltInParameter.HOST_VOLUME_COMPUTED) * .028316846592
-                };
+                if(request.ElementIds!=null){
+                    if(request.ElementId!=null)throw new ArgumentException("elementId 和 elementIds 不能同时传入");
+                    return Many(doc,request.ElementIds);
+                }
+                return Geometry(doc,One(doc,request).Id.Value);
             default: throw new BridgeCallException("unknown_tool", "未知查询。");
         }
     }

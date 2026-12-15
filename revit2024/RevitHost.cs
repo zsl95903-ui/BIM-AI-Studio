@@ -29,11 +29,17 @@ public sealed class Application : IExternalApplication
         workbenchHost = new RevitWorkbenchHost();
         app.ControlledApplication.DocumentChanged += workbenchHost.Changed;
         panel = new Workbench(() => Library, workbenchHost);
-        app.RegisterDockablePane(PaneId, "BIM 批量建模 2024", new WorkbenchProvider(panel));
-        var ribbon = app.CreateRibbonPanel("BIM 批量建模 2024");
-        var button = new PushButtonData("BimBatch2024.open", "AI 建模侧栏",
+        app.RegisterDockablePane(PaneId, "内嵌建模", new WorkbenchProvider(panel));
+        app.Idling += HideRestored;
+        var ribbon = app.CreateRibbonPanel("BIM Studio · 2024");
+        var link = new PushButtonData("BimBatch2024.bridge", "外部协作", typeof(Application).Assembly.Location, typeof(BridgePanel).FullName);
+        link.ToolTip = "复制当前进程的 MCP 配置，可选 PDF 索引。";
+        link.LargeImage = BridgePanel.Badge(true);
+        ribbon.AddItem(link);
+        var button = new PushButtonData("BimBatch2024.open", "内嵌建模",
             typeof(Application).Assembly.Location, typeof(OpenPanel).FullName);
-        button.ToolTip = "打开侧边工作台，查族、准备建模任务及设置模型 API。";
+        button.LargeImage = BridgePanel.Badge(false);
+        button.ToolTip = "展开或收起对话栏。查族、快速建模、确认任务。";
         ribbon.AddItem(button);
         app.ControlledApplication.ApplicationInitialized += InitializeBridge;
         pipe = new AgentPipe(() => Library, workbenchHost.BridgeContext, workbenchHost.BridgeElements,
@@ -52,6 +58,7 @@ public sealed class Application : IExternalApplication
 
     public Result OnShutdown(UIControlledApplication app)
     {
+        app.Idling -= HideRestored;
         app.ControlledApplication.ApplicationInitialized -= InitializeBridge;
         app.ControlledApplication.DocumentChanged -= workbenchHost.Changed;
         pipe?.Dispose();
@@ -59,10 +66,24 @@ public sealed class Application : IExternalApplication
         return Result.Succeeded;
     }
 
+    private static bool opened;
+    private void HideRestored(object sender, Autodesk.Revit.UI.Events.IdlingEventArgs args)
+    {
+        if (opened || !(sender is UIApplication ui)) return;
+        try {
+            if (!DockablePane.PaneExists(PaneId)) return;
+            var pane = ui.GetDockablePane(PaneId);
+            if (pane.IsShown()) pane.Hide();
+            opened = true;
+        } catch (Autodesk.Revit.Exceptions.InvalidOperationException) { }
+    }
+    internal static void ConnectBridge() => workbenchHost.Connect();
     internal static void Show(UIApplication app)
     {
         workbenchHost.Connect();
-        app.GetDockablePane(PaneId).Show();
+        opened = true;
+        var pane = app.GetDockablePane(PaneId);
+        if (pane.IsShown()) pane.Hide(); else pane.Show();
     }
 }
 
@@ -73,6 +94,76 @@ public sealed class OpenPanel : IExternalCommand
     {
         Application.Show(data.Application);
         return Result.Succeeded;
+    }
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class BridgePanel : IExternalCommand
+{
+    internal static System.Windows.Media.ImageSource Badge(bool link)
+    {
+        var g = new System.Windows.Media.DrawingGroup();
+        using (var c = g.Open()) {
+            var ink = new System.Windows.Media.SolidColorBrush(link ? System.Windows.Media.Color.FromRgb(8,121,116) : System.Windows.Media.Color.FromRgb(40,65,91));
+            c.DrawRoundedRectangle(ink,null,new System.Windows.Rect(1,1,30,30),8,8);
+            var pen = new System.Windows.Media.Pen(System.Windows.Media.Brushes.White,2);
+            c.DrawGeometry(null,pen,System.Windows.Media.Geometry.Parse(link ?
+                "M14,12 L18,8 A5,5 0 0 1 25,15 L21,19 M18,20 L14,24 A5,5 0 0 1 7,17 L11,13 M12,20 L20,12" :
+                "M7,8 H25 V21 H16 L11,25 V21 H7 Z M11,13 H21 M11,17 H17"));
+        }
+        var image = new System.Windows.Media.DrawingImage(g); image.Freeze(); return image;
+    }
+    public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+    {
+        try {
+            Application.ConnectBridge();
+            int pid = System.Diagnostics.Process.GetCurrentProcess().Id;
+            string root = Path.GetDirectoryName(typeof(BridgePanel).Assembly.Location);
+            string entry = Path.Combine(root,"Revit2024.Mcp.cjs");
+            if (!File.Exists(entry)) throw new FileNotFoundException("请使用完整安装包安装 MCP 组件。");
+            var win = new System.Windows.Window { Title="BIM Studio   /   外部协作", Width=456, SizeToContent=System.Windows.SizeToContent.Height,
+                ResizeMode=System.Windows.ResizeMode.NoResize, WindowStartupLocation=System.Windows.WindowStartupLocation.CenterOwner,
+                Background=System.Windows.Media.Brushes.White, FontFamily=new System.Windows.Media.FontFamily("Microsoft YaHei UI") };
+            new System.Windows.Interop.WindowInteropHelper(win).Owner=data.Application.MainWindowHandle;
+            var stack=new System.Windows.Controls.StackPanel { Margin=new System.Windows.Thickness(26) };
+            win.Content=stack;
+            var teal=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(8,121,116));
+            System.Windows.Controls.TextBlock Label(string text, double size=13) {
+                var label=new System.Windows.Controls.TextBlock {Text=text,FontSize=size,TextWrapping=System.Windows.TextWrapping.Wrap,
+                    Foreground=System.Windows.Media.Brushes.DarkSlateGray,Margin=new System.Windows.Thickness(0,0,0,12)};
+                stack.Children.Add(label);return label;
+            }
+            System.Windows.Controls.Button Btn(string text,bool primary=false) {
+                var b=new System.Windows.Controls.Button { Content=text,Height=38,Cursor=System.Windows.Input.Cursors.Hand,
+                    Background=primary?teal:System.Windows.Media.Brushes.WhiteSmoke,Foreground=primary?System.Windows.Media.Brushes.White:teal,
+                    BorderThickness=new System.Windows.Thickness(0),Margin=new System.Windows.Thickness(0,0,0,10)};
+                stack.Children.Add(b);return b;
+            }
+            Label("REVIT  2024     /     MCP  1.2     ·     PID  "+pid,12).Foreground=teal;
+            Label("连接外部 Agent",23).FontWeight=System.Windows.FontWeights.SemiBold;
+            Label("将配置合并到客户端的 mcpServers。需要 Node.js，重启 Revit 后请重新复制。无需展开对话栏。");
+            string dir=null;
+            var status=Label("图纸访问已关闭");
+            var choose=Btn("选择 PDF 索引  ·  manifest.json");
+            choose.Click+=(s,e)=>{
+                if(dir!=null){dir=null;status.Text="图纸访问已关闭";choose.Content="选择 PDF 索引  ·  manifest.json";return;}
+                var picker=new Microsoft.Win32.OpenFileDialog {Filter="图纸索引|manifest.json",CheckFileExists=true};
+                if(picker.ShowDialog(win)!=true||!string.Equals(Path.GetFileName(picker.FileName),"manifest.json",StringComparison.OrdinalIgnoreCase))return;
+                dir=Path.GetDirectoryName(picker.FileName);status.Text="将允许读取整个索引目录\n"+dir;choose.Content="取消关联";
+            };
+            var copy=Btn("复制 MCP 配置",true);
+            var note=Label("待审批的写入请在「内嵌建模」中确认。",12);
+            copy.Click+=(s,e)=>{
+                try {
+                    var env=new Dictionary<string,string>();
+                    if(dir!=null)env["BIMBATCH_DRAWING_INDEX"]=dir;
+                    var servers=new Dictionary<string,object>{{"revit-2024",new { command="node",args=new[]{entry,"--pid",pid.ToString()},env }}};
+                    System.Windows.Clipboard.SetText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new {mcpServers=servers}));
+                    note.Text="已复制。请在客户端重新加载配置。";
+                } catch(Exception ex){note.Text=ex.Message;}
+            };
+            win.ShowDialog();return Result.Succeeded;
+        } catch(Exception ex){message=ex.Message;return Result.Failed;}
     }
 }
 
@@ -225,7 +316,7 @@ internal sealed partial class RevitWorkbenchHost : IWorkbenchHost, IExternalEven
     internal Task<object> BridgeElements(string token, long[] ids) => Queue<object>(app =>
     {
         var doc = RequireDocument(app, token);
-        return new { documentToken = token, elements = ids.Select(id => ReadElement(doc.GetElement(new ElementId(id)), new ElementId(id))).ToArray() };
+        return new { documentToken = token, elements = ids.Select(id => NativeQueries.Geometry(doc,id)).ToArray() };
     });
 
     internal Task<object> BridgePreview(string token, BatchRequest request, FamilyIndex index, Dictionary<string, FamilyHit> hits) =>

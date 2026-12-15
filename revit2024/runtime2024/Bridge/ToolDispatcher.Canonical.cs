@@ -103,6 +103,17 @@ internal sealed partial class ToolDispatcher
         if (arguments.ValueKind != JsonValueKind.Object) throw new ArgumentException("arguments must be an object.");
         var schema = JsonNode.Parse(JsonSerializer.Serialize(_tools[name].InputSchema, Json.Options));
         BridgeProtocol.Validate(JsonNode.Parse(arguments.GetRawText()), schema);
+        if(name.Equals("create_straight_wall",StringComparison.OrdinalIgnoreCase)) CheckWallInput(arguments);
+        if(name.Equals("apply_drawing_plan",StringComparison.OrdinalIgnoreCase)){
+            foreach(var row in Json.Array(arguments,"ops")){
+                if(!string.Equals(Json.String(row,"type")?.Trim(),"create_straight_wall",StringComparison.OrdinalIgnoreCase))continue;
+                CheckWallInput(row);
+                if(row.TryGetProperty("walls",out _)){
+                    var clone=JsonNode.Parse(row.GetRawText())!.AsObject();clone.Remove("type");
+                    ValidateArguments("create_straight_wall",JsonSerializer.Deserialize<JsonElement>(clone.ToJsonString()));
+                }
+            }
+        }
         if (!name.Equals("batch", StringComparison.OrdinalIgnoreCase)) return;
         foreach (var step in Json.Array(arguments, "steps"))
         {

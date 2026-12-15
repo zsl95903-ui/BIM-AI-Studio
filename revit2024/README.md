@@ -1,14 +1,16 @@
+[v3.1 正式版与 MCP 1.2 图纸读取说明](V31.md)
+
 # BIM-AI Studio · Revit 2024
 
-插件在 Revit 中显示为 **BIM 批量建模 2024**。外部 Agent 可以通过本机命名管道或 MCP stdio 调用工具。侧栏保留自然语言对话、批量任务确认、附件和族库管理功能。
+在附加模块 → BIM Studio · 2024 → 外部协作中复制 MCP 配置。内嵌建模侧栏默认收起，可随时展开确认任务。
 
 [开放桥接协议 1.0](AGENT-BRIDGE.md) · [MCP 适配器](Revit2024.Mcp.cjs) · [命名管道实现](AgentPipe.cs) · [PowerShell 调用示例](Invoke-Agent.ps1)
 
 源码不含预设的模型服务地址或密钥。直接通过桥接接口读取模型、检索族库和提交批量预检，无需填写模型 API。
 
-## Revit 2024 v3.0.0
+## Revit 2024 v3.1.0
 
-[下载插件](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/BIM-AI-Studio-Revit2024-v3.0.0.zip) · [MCP 1.1 接入](MCP-1.1.md) · [教学综合楼示例](../examples/teaching-building/)
+[下载插件](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.1.0/BIM-AI-Studio-Revit2024-v3.1.0.zip) · [MCP 1.2 接入](V31.md) · [教学综合楼示例](../examples/teaching-building/)
 
 ## 中文族库
 
@@ -34,7 +36,7 @@
 ./artifacts/package/Install.ps1 -LibraryRoot 'D:\Libraries\Chinese'
 ```
 
-使用默认内容路径时可省略 `-LibraryRoot`。安装后打开测试项目，进入 **附加模块 → BIM 批量建模 2024 → AI 建模侧栏**。首次查族会建立本机索引，更新族库后可重建。仓库不附带 Autodesk 的族库或 Revit API DLL。
+使用默认内容路径时可省略 `-LibraryRoot`。安装后打开测试项目，进入 **附加模块 → BIM Studio · 2024 → 内嵌建模**。首次查族会建立本机索引，更新族库后可重建。仓库不附带 Autodesk 的族库或 Revit API DLL。
 
 ## 接入外部 Agent
 

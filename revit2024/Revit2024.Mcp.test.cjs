@@ -15,7 +15,10 @@ async function main() {
       if (!incoming.includes('\n')) return;
       const request = JSON.parse(incoming);
       received.push(request);
-      const response = request.action === 'context'
+      const response = request.action==='query_model'&&request.modelQuery.elementIds ? {ok:true,result:{items:request.modelQuery.elementIds.map(id=>({id,exists:true}))}}
+        :request.reference?.arguments?.categoryName==='mockWalls'?{ok:true,result:{data:{count:134,elements:Array.from({length:50},(_,i)=>({elementId:i+1})),cache_id:'abc'}}}
+        :request.reference?.arguments?.cacheId==='abc'?{ok:true,result:{data:{items:Array.from({length:84},(_,i)=>({elementId:51+i}))}}}
+        :request.action === 'context'
         ? { ok: true, context: { document: { documentToken: 'doc-mock' } } }
         : request.action==='elements' && request.elementIds[0]===771 ? (++reads===1?{ok:false,code:'host_busy'}:{ok:true,result:{documentToken:'doc-mock',elements:[
             {id:771,exists:true,category:'结构柱',locationMm:{x:0,y:0,z:0}},
@@ -109,6 +112,9 @@ async function main() {
     assert.equal((await call('tools/call', { name: 'revit2024_ref_temporary_view_control', arguments: writeArgs })).result.isError, true);
     assert.equal((await call('tools/call', { name: 'revit2024_ref_temporary_view_control', arguments: { ...writeArgs, requestId: 'reset' } })).result.isError, false);
     assert.equal(received.at(-1).action, 'reference_stage');
+    const multi=await call('tools/call',{name:'revit2024_query_model',arguments:{documentToken:'doc-mock',modelQuery:{tool:'get_element_geometry',categoryName:'mockWalls'}}});
+    assert.equal(multi.result.structuredContent.result.items[133].id,134);
+    assert.equal(multi.result.structuredContent.result.requests,4);
     console.log('PASS: MCP stdio, discovery, native forwarding and reference read/write routing');
   } finally {
     child.stdin.end();

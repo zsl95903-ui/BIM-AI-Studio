@@ -137,6 +137,7 @@ internal sealed class ReferenceTools
     internal string Inspect(ReferenceCommand request)
     {
         if(request==null)throw new BridgeCallException("invalid_arguments","缺少 reference");
+        Name(request);
         if (WallOpenings.Local(request.Tool)) return WallOpenings.Inspect(request);
         if (WindowCut.Local(request.Tool)) return WindowCut.Inspect(request);
         if (BeamLayout.IsLocal(request.Tool)) return BeamLayout.Inspect(request);
@@ -145,13 +146,28 @@ internal sealed class ReferenceTools
 
     internal object Invoke(UIApplication app, ReferenceCommand request, bool approval)
     {
+        var toolName=Name(request);
         if (WallOpenings.Local(request.Tool)) return WallOpenings.Run(app.ActiveUIDocument.Document,request,approval);
         if (WindowCut.Local(request.Tool)) return WindowCut.Run(app.ActiveUIDocument.Document,request,approval);
         if (BeamLayout.IsLocal(request.Tool)) return BeamLayout.Run(app.ActiveUIDocument.Document, request, approval);
         string arguments;
         lock (sync) arguments = SerializeArguments(request);
         var json = Call("Invoke", app, Name(request), arguments, approval);
-        lock (sync) return serializer.DeserializeObject(json);
+        lock(sync){
+            var result=serializer.DeserializeObject(json);
+            if(result is Dictionary<string,object> envelope && envelope.TryGetValue("data",out var data)&&data is Dictionary<string,object> legacy){
+                var doc=app.ActiveUIDocument.Document;
+                if(toolName=="get_element_geometry" && legacy.TryGetValue("elementId",out var key)){
+                    var geo=NativeQueries.Geometry(doc,Convert.ToInt64(key));
+                    foreach(var field in typeof(GeometryRecord).GetFields())legacy[field.Name]=field.GetValue(geo);
+                }
+                if(toolName=="get_all_grids"&&legacy.TryGetValue("grids",out var list)){
+                    foreach(Dictionary<string,object> item in (IEnumerable)list)
+                        item["curveMm"]=NativeQueries.Geometry(doc,Convert.ToInt64(item["id"])).curveMm;
+                }
+            }
+            return result;
+        }
     }
 
     private static string Name(ReferenceCommand request)

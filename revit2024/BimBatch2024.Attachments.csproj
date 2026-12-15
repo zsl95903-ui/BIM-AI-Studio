@@ -9,7 +9,8 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="AttachmentWorker.cs" />
+    <Compile Include="AttachmentWorker.cs;VectorDrawing.cs" />
+    <Reference Include="System.Web.Extensions" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="ACadSharp" Version="3.4.9" />
   </ItemGroup>

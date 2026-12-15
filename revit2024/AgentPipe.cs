@@ -134,13 +134,14 @@ internal sealed class AgentPipe : IDisposable
                     string data;
                     try { data = json.Serialize(response); }
                     catch (InvalidOperationException) { data = json.Serialize(new { ok = false, code = "result_too_large", error = "结果超出桥接容量。请缩小查询范围。" }); }
-                    if (!string.IsNullOrEmpty(request?.Protocol))
+                    try{if (!string.IsNullOrEmpty(request?.Protocol))
                     {
                         var envelope = json.Deserialize<Dictionary<string, object>>(data);
                         envelope["protocol"] = Protocol;
                         envelope["requestId"] = request.RequestId;
                         data = json.Serialize(envelope);
                     }
+                    }catch(InvalidOperationException){data=json.Serialize(new{ok=false,code="result_too_large",error="请缩小查询范围"});}
                     var output = Encoding.UTF8.GetBytes(data + "\n");
                     if (output.Length > MaxBytes) output = Encoding.UTF8.GetBytes(json.Serialize(new { ok = false, code = "result_too_large", error = "结果超出桥接容量。" }) + "\n");
                     server.Write(output, 0, output.Length);
@@ -166,7 +167,7 @@ internal sealed class AgentPipe : IDisposable
                 {
                     ok = true, protocol = Protocol, processId = Process.GetCurrentProcess().Id, modelReady = ready(),
                     actions = new[] { "hello", "context", "elements", "search", "types", "preview", "stage", "status", "cancel", "native_catalog", "query_model", "preview_plan", "stage_plan", "reference_catalog", "reference_read", "reference_stage", "agent_preview", "agent_share", "agent_ask", "agent_poll", "agent_stop" },
-                    writeApproval = "revit_ui", maxBatchRows = Input.MaxRows, maxElementIds = 100
+                    geometry=GeometryRecord.Capabilities(), writeApproval = "revit_ui", maxBatchRows = Input.MaxRows, maxElementIds = 100
                 };
             case "context":
                 return new { ok = true, context = Wait(context()) };

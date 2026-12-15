@@ -37,7 +37,7 @@ $workerDest = Join-Path $runtime 'AttachmentWorker'
 New-Item -ItemType Directory -Force -Path $runtime, $addinDir, $referenceDest | Out-Null
 New-Item -ItemType Directory -Force -Path $workerDest | Out-Null
 foreach ($group in @(
-    @{ Source = @(Get-Item -LiteralPath $assembly); Destination = $runtime },
+    @{ Source = @(Get-Item -LiteralPath $assembly) + @(foreach ($entry in 'Revit2024.Mcp.cjs','DrawingIndex.cjs','New-McpConfig.ps1','Read-DrawingRegion.ps1','V31.md') { Get-Item -LiteralPath (Join-Path $PSScriptRoot $entry) }); Destination = $runtime },
     @{ Source = @(Get-ChildItem -LiteralPath $reference -File -Filter '*.dll'); Destination = $referenceDest },
     @{ Source = @(Get-ChildItem -LiteralPath $worker -File); Destination = $workerDest }
 )) {
@@ -73,4 +73,4 @@ if (Test-Path -LiteralPath $manifestPath) {
 } else {
     [IO.File]::Move($next, $manifestPath)
 }
-Write-Host '已注册 Revit 2024 插件。启动后打开“附加模块 → BIM 批量建模 2024 → AI 建模侧栏”。'
+Write-Host '已注册 Revit 2024 插件。附加模块 → BIM Studio · 2024 → 外部协作。内嵌建模默认收起。'

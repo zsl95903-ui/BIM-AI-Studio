@@ -1,6 +1,6 @@
 # BIM-AI Studio
 
-**[Revit 2024 插件 v3.0.0](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/BIM-AI-Studio-Revit2024-v3.0.0.zip)** · [MCP 1.1 客户端](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/Revit2024-MCP-client-1.1.zip) · [接入指南](revit2024/MCP-1.1.md) · [教学综合楼 RVT](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/TeachingBuilding-Revit2024.rvt)
+**[Revit 2024 v3.1.0](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.1.0/BIM-AI-Studio-Revit2024-v3.1.0.zip)** · [MCP 1.2](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.1.0/Revit2024-MCP-client-1.2.zip) · [接入指南](revit2024/V31.md) · [Free PDF grid audit skill](agent/revit-2024-drawing-audit/SKILL.md) · [教学综合楼 RVT](https://github.com/zsl95903-ui/BIM-AI-Studio/releases/download/revit2024-v3.0.0/TeachingBuilding-Revit2024.rvt)
 
 **让外部 Agent 读图、查族、规划建模，让 Revit 里的轻量 Agent 负责执行和核验。**
 
